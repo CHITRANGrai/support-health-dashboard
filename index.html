@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support health dashboard</title>
+  <meta name="description" content="Sample support tickets: volume, resolution time, issue categories, and an account health score a customer success manager can explain.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the numbers</a>
+  <header class="top">
+    <p class="eyebrow">Customer success practice · synthetic tickets</p>
+    <h1>Which accounts need a call this week</h1>
+    <p class="lede">This page reads a sample support queue, checks the counts with SQL, and turns them into a health score. The score is a rule you can explain. It is not a prediction that a customer will leave.</p>
+    <p id="window" class="meta">Loading the sample…</p>
+  </header>
+
+  <main id="content">
+    <form id="filters" class="filters" aria-label="Filter tickets">
+      <label>Priority
+        <select id="priority">
+          <option value="all">All</option>
+          <option>P1</option>
+          <option>P2</option>
+          <option>P3</option>
+          <option>P4</option>
+        </select>
+      </label>
+      <label>Plan
+        <select id="plan">
+          <option value="all">All</option>
+          <option>Starter</option>
+          <option>Growth</option>
+          <option>Enterprise</option>
+        </select>
+      </label>
+      <label>Product
+        <select id="product">
+          <option value="all">All</option>
+          <option>Inbox</option>
+          <option>Health scores</option>
+          <option>Public API</option>
+          <option>Billing</option>
+        </select>
+      </label>
+      <label>Account
+        <input id="account" type="search" placeholder="Type a name" autocomplete="off">
+      </label>
+      <button type="button" id="reset">Reset</button>
+    </form>
+    <p id="filter-note" class="note">Health scores are recalculated from the tickets that match these filters.</p>
+    <p id="status" class="status" role="status"></p>
+
+    <section aria-labelledby="kpi-heading">
+      <h2 id="kpi-heading" class="visually-hidden">Summary</h2>
+      <div id="kpis" class="kpis"></div>
+    </section>
+
+    <section class="card" aria-labelledby="insight-heading">
+      <h2 id="insight-heading">What I would say about this queue</h2>
+      <div id="insights"></div>
+    </section>
+
+    <div class="split">
+      <section class="card" aria-labelledby="volume-heading">
+        <h2 id="volume-heading">Tickets opened by week</h2>
+        <p class="section-note">A tall week is a busy queue. It does not, by itself, say why people wrote in.</p>
+        <div id="volume"></div>
+      </section>
+      <section class="card" aria-labelledby="speed-heading">
+        <h2 id="speed-heading">Time to close, by priority</h2>
+        <p class="section-note">Averages use closed tickets only. An open ticket has no close time, so it is not counted as zero.</p>
+        <div id="resolution"></div>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="category-heading">
+      <h2 id="category-heading">What people ask about</h2>
+      <p class="section-note">The top category is the help article or product fix that would remove the most tickets.</p>
+      <div id="categories"></div>
+    </section>
+
+    <section class="card" aria-labelledby="health-heading">
+      <h2 id="health-heading">Account health</h2>
+      <p class="section-note">80 and above is healthy, 60 to 79 is watch, below 60 is at risk. The call list is sorted with the lowest score first.</p>
+      <div id="csm" class="say"></div>
+      <div class="table-wrap">
+        <table id="health">
+          <caption class="visually-hidden">Account health scores</caption>
+          <thead>
+            <tr>
+              <th scope="col">Account</th>
+              <th scope="col">Plan</th>
+              <th scope="col">Score</th>
+              <th scope="col">Open</th>
+              <th scope="col">Open P1</th>
+              <th scope="col">Late</th>
+              <th scope="col">Avg close</th>
+              <th scope="col">Rating</th>
+              <th scope="col">Main topic</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <details class="formula">
+        <summary>How the score is calculated</summary>
+        <p>Start at 100. Subtract 5 for each open ticket, 8 more for each open P1, and up to 40 as the share of late tickets rises. Half the tickets late is 20 points off. Subtract 10 for each rating point below 4. Subtract 6 if 12 or more tickets arrived in the last 30 days of the sample. The result is capped between 0 and 100.</p>
+        <p>P1 is the urgent queue: 4 hours. P2 is 8 hours, P3 is 24 hours, P4 is 72 hours. A ticket is late when it was closed after that limit, or when it is still open and already older than the limit. Age is measured against 13 December 2026, 18:00, when this file was frozen.</p>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="list-heading">
+      <h2 id="list-heading">Newest tickets</h2>
+      <div id="tickets"></div>
+    </section>
+
+    <section class="card" aria-labelledby="sql-heading">
+      <h2 id="sql-heading">The SQL behind the page</h2>
+      <p class="section-note">The browser loads the filtered rows into a table and runs the queries in <code>sql/queries.sql</code>. The same file runs in SQLite. Scores are applied afterwards in JavaScript so the rule stays in one function you can read aloud.</p>
+      <div class="sql-bar">
+        <label>Query
+          <select id="query-pick"></select>
+        </label>
+      </div>
+      <pre id="query-text" class="sql"></pre>
+      <div id="query-result"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Invented companies and tickets, seed 14. Built as a customer-success portfolio piece by <a href="https://github.com/CHITRANGrai">Chitrang</a>.</p>
+    <p id="related"></p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/alasql@4.6.9/dist/alasql.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
